@@ -313,7 +313,9 @@ unique_ptr<const Token> Scanner::scanNumber() {
     FilePos pos = current();
     std::stringstream ss;
     while (!eof_ && ((ch_ >= '0' && ch_ <= '9') ||
-        (std::toupper(static_cast<unsigned char>(ch_)) >= 'A' && std::toupper(static_cast<unsigned char>(ch_)) <= 'F'))) {
+        (std::toupper(static_cast<unsigned char>(ch_)) >= 'A' &&
+         std::toupper(static_cast<unsigned char>(ch_)) <= 'F'))) {
+        char prev = ch_;
         ss << ch_;
         read();
         if (ch_ == '.') {
@@ -326,8 +328,11 @@ unique_ptr<const Token> Scanner::scanNumber() {
             }
             ss << '.';
             isFloat = true;
+            prev = '.';
         }
-        if (isFloat && (ch_ == '+' || ch_ == '-')) {
+        if (isFloat && (ch_ == '+' || ch_ == '-') &&
+            (std::toupper(static_cast<unsigned char>(prev)) == 'E' ||
+             std::toupper(static_cast<unsigned char>(prev)) == 'D')) {
             ss << ch_;
             read();
         }
