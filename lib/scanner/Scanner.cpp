@@ -8,6 +8,7 @@
 #include "Scanner.h"
 
 #include <cctype>
+#include <iomanip>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -108,123 +109,134 @@ void Scanner::seek(const FilePos &pos) {
 }
 
 unique_ptr<const Token> Scanner::scanToken() {
-    // skip whitespace
-    while (!eof_ && std::isspace(static_cast<unsigned char>(ch_))) {
-        read();
-    }
-    FilePos pos = current();
-    if (!eof_) {
-        if (std::isalpha(static_cast<unsigned char>(ch_)) || ch_ == '_') {
-            return scanIdent();
+    while (true) {
+        // skip whitespace
+        while (!eof_ && std::isspace(static_cast<unsigned char>(ch_))) {
+            read();
         }
-        if (std::isdigit(static_cast<unsigned char>(ch_))) {
-            return scanNumber();
-        }
-        if (ch_ == '"') {
-            return scanString();
-        }
-        // if (ch_ == '\'') {
-        //     return scanCharacter();
-        // }
-        switch (ch_) {
-            case '&':
-                read();
-                return make_unique<Token>(TokenType::op_and, pos);
-            case '*':
-                read();
-                return make_unique<Token>(TokenType::op_times, pos);
-            case '/':
-                read();
-                return make_unique<Token>(TokenType::op_divide, pos);
-            case '+':
-                read();
-                return make_unique<Token>(TokenType::op_plus, pos);
-            case '-':
-                read();
-                return make_unique<Token>(TokenType::op_minus, pos);
-            case '=':
-                read();
-                return make_unique<Token>(TokenType::op_eq, pos);
-            case '#':
-                read();
-                return make_unique<Token>(TokenType::op_neq, pos);
-            case '<':
-                read();
-                if (ch_ == '=') {
+        FilePos pos = current();
+        if (!eof_) {
+            if (std::isalpha(static_cast<unsigned char>(ch_)) || ch_ == '_') {
+                return scanIdent();
+            }
+            if (std::isdigit(static_cast<unsigned char>(ch_))) {
+                return scanNumber();
+            }
+            if (ch_ == '"') {
+                return scanString();
+            }
+            // if (ch_ == '\'') {
+            //     return scanCharacter();
+            // }
+            switch (ch_) {
+                case '&':
                     read();
-                    return make_unique<Token>(TokenType::op_leq, pos, current());
-                }
-                return make_unique<Token>(TokenType::op_lt, pos);
-            case '>':
-                read();
-                if (ch_ == '=') {
+                    return make_unique<Token>(TokenType::op_and, pos);
+                case '*':
                     read();
-                    return make_unique<Token>(TokenType::op_geq, pos, current());
-                }
-                return make_unique<Token>(TokenType::op_gt, pos);
-            case ';':
-                read();
-                return make_unique<Token>(TokenType::semicolon, pos);
-            case ',':
-                read();
-                return make_unique<Token>(TokenType::comma, pos);
-            case ':':
-                read();
-                if (ch_ == '=') {
+                    return make_unique<Token>(TokenType::op_times, pos);
+                case '/':
                     read();
-                    return make_unique<Token>(TokenType::op_becomes, pos, current());
-                }
-                return make_unique<Token>(TokenType::colon, pos);
-            case '.':
-                read();
-                if (!eof_ && ch_ == '.') {
+                    return make_unique<Token>(TokenType::op_divide, pos);
+                case '+':
+                    read();
+                    return make_unique<Token>(TokenType::op_plus, pos);
+                case '-':
+                    read();
+                    return make_unique<Token>(TokenType::op_minus, pos);
+                case '=':
+                    read();
+                    return make_unique<Token>(TokenType::op_eq, pos);
+                case '#':
+                    read();
+                    return make_unique<Token>(TokenType::op_neq, pos);
+                case '<':
+                    read();
+                    if (ch_ == '=') {
+                        read();
+                        return make_unique<Token>(TokenType::op_leq, pos, current());
+                    }
+                    return make_unique<Token>(TokenType::op_lt, pos);
+                case '>':
+                    read();
+                    if (ch_ == '=') {
+                        read();
+                        return make_unique<Token>(TokenType::op_geq, pos, current());
+                    }
+                    return make_unique<Token>(TokenType::op_gt, pos);
+                case ';':
+                    read();
+                    return make_unique<Token>(TokenType::semicolon, pos);
+                case ',':
+                    read();
+                    return make_unique<Token>(TokenType::comma, pos);
+                case ':':
+                    read();
+                    if (ch_ == '=') {
+                        read();
+                        return make_unique<Token>(TokenType::op_becomes, pos, current());
+                    }
+                    return make_unique<Token>(TokenType::colon, pos);
+                case '.':
                     read();
                     if (!eof_ && ch_ == '.') {
                         read();
-                        return make_unique<Token>(TokenType::varargs, pos, current());
+                        if (!eof_ && ch_ == '.') {
+                            read();
+                            return make_unique<Token>(TokenType::varargs, pos, current());
+                        }
+                        return make_unique<Token>(TokenType::range, pos, current());
                     }
-                    return make_unique<Token>(TokenType::range, pos, current());
+                    return make_unique<Token>(TokenType::period, pos, current());
+                case '(':
+                    pos = current();
+                    read();
+                    if (ch_ == '*') {
+                        scanComment(pos);
+                        continue;
+                    }
+                    return make_unique<Token>(TokenType::lparen, pos);
+                case ')':
+                    read();
+                    return make_unique<Token>(TokenType::rparen, pos);
+                case '[':
+                    read();
+                    return make_unique<Token>(TokenType::lbrack, pos);
+                case ']':
+                    read();
+                    return make_unique<Token>(TokenType::rbrack, pos);
+                case '{':
+                    read();
+                    return make_unique<Token>(TokenType::lbrace, pos);
+                case '}':
+                    read();
+                    return make_unique<Token>(TokenType::rbrace, pos);
+                case '^':
+                    read();
+                    return make_unique<Token>(TokenType::caret, pos);
+                case '|':
+                    read();
+                    return make_unique<Token>(TokenType::pipe, pos);
+                case '~':
+                    read();
+                    return make_unique<Token>(TokenType::op_not, pos);
+                default: {
+                    const auto bad = static_cast<unsigned char>(ch_);
+                    read();
+                    std::stringstream err;
+                    err << "bad character";
+                    if (std::isprint(bad)) {
+                        err << " '" << static_cast<char>(bad) << "'";
+                    }
+                    err << " (0x" << std::hex << std::uppercase << std::setw(2) << std::setfill('0')
+                        << static_cast<unsigned int>(bad) << ").";
+                    logger_.error(pos, err.str());
+                    return make_unique<UndefinedToken>(pos, static_cast<char>(bad));
                 }
-                return make_unique<Token>(TokenType::period, pos, current());
-            case '(':
-                pos = current();
-                read();
-                if (ch_ == '*') {
-                    scanComment(pos);
-                    return scanToken();
-                }
-                return make_unique<Token>(TokenType::lparen, pos);
-            case ')':
-                read();
-                return make_unique<Token>(TokenType::rparen, pos);
-            case '[':
-                read();
-                return make_unique<Token>(TokenType::lbrack, pos);
-            case ']':
-                read();
-                return make_unique<Token>(TokenType::rbrack, pos);
-            case '{':
-                read();
-                return make_unique<Token>(TokenType::lbrace, pos);
-            case '}':
-                read();
-                return make_unique<Token>(TokenType::rbrace, pos);
-            case '^':
-                read();
-                return make_unique<Token>(TokenType::caret, pos);
-            case '|':
-                read();
-                return make_unique<Token>(TokenType::pipe, pos);
-            case '~':
-                read();
-                return make_unique<Token>(TokenType::op_not, pos);
-            default:
-                read();
-                logger_.error(pos, "bad character.");
-                return scanToken();
+            }
         }
+        return make_unique<Token>(TokenType::eof, current());
     }
-    return make_unique<Token>(TokenType::eof, current());
 }
 
 void Scanner::read() {
@@ -254,37 +266,28 @@ FilePos Scanner::current() {
 }
 
 void Scanner::scanComment(const FilePos &pos) {
+    // ch_ is the '*' of the opening "(*" when this method is called
     read();
-    while (true) {
-        while (true) {
-            while (ch_ == '(') {
-                auto nextPos = current();
-                read();
-                if (eof_) {
-                    logger_.error(pos, "comment not closed.");
-                    throw ScannerError();
-                }
-                if (ch_ == '*') {
-                    scanComment(nextPos);
-                }
-            }
-            if (ch_ == '*') {
-                read();
-                break;
-            }
-            if (eof_) {
-                logger_.error(pos, "comment not closed.");
-                throw ScannerError();
-            }
-            read();
-        }
-        if (ch_ == ')') {
-            read();
-            break;
-        }
+    size_t depth = 1;
+    while (depth > 0) {
         if (eof_) {
             logger_.error(pos, "comment not closed.");
             throw ScannerError();
+        }
+        if (ch_ == '(') {
+            read();
+            if (ch_ == '*') {
+                read();
+                depth++;
+            }
+        } else if (ch_ == '*') {
+            read();
+            if (ch_ == ')') {
+                read();
+                depth--;
+            }
+        } else {
+            read();
         }
     }
 }
@@ -394,13 +397,13 @@ unique_ptr<const Token> Scanner::scanNumber() {
     try {
         if (isHex) {
             auto res = boost::convert<uint64_t>(num, ccnv(std::hex)).value();
-            // Hexadecimal integers are unsigned
+            // Hexadecimal integers are treated as unsigned during type size check
             isLong = res > std::numeric_limits<uint32_t>::max();
             isInt = res > std::numeric_limits<uint16_t>::max();
             value = static_cast<int64_t>(res);
         } else {
             auto res = boost::convert<uint64_t>(num, ccnv(std::dec)).value();
-            // Decimal integers are signed
+            // Decimal integers are treated as signed during type size check
             isLong = res > std::numeric_limits<int32_t>::max();
             isInt = res > std::numeric_limits<int16_t>::max();
             value = static_cast<int64_t>(res);
