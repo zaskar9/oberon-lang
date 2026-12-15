@@ -31,6 +31,12 @@ MODULE Out;
   END Ln;
 
   (** Writes the integer `x` in `n` field positions. *)
+  PROCEDURE Short* (x: SHORTINT; n: INTEGER);
+  BEGIN
+    Texts.WriteInt(W, x, n)
+  END Short;
+
+  (** Writes the integer `x` in `n` field positions. *)
   PROCEDURE Int* (x: INTEGER; n: INTEGER);
   BEGIN
     Texts.WriteInt(W, x, n)
@@ -41,6 +47,12 @@ MODULE Out;
   BEGIN
     Texts.WriteInt(W, x, n)
   END Long;
+
+  (** Writes the integer `x` in hexadecimal notation. *)
+  PROCEDURE ShortHex* (x: SHORTINT);
+  BEGIN
+    Texts.WriteShortHex(W, x)
+  END ShortHex;
 
   (** Writes the integer `x` in hexadecimal notation. *)
   PROCEDURE Hex* (x: INTEGER);

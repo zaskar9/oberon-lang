@@ -1149,6 +1149,10 @@ TypeNode *Sema::onArrayIndex(TypeNode *base, ArrayIndex *sel) const {
     const auto num = std::min(array->lengths().size(), sel->indices().size());
     for (size_t i = 0; i < num; ++i) {
         const auto& index = sel->indices()[i];
+        if (!index) {
+            logger_.error(sel->pos(), "missing array index.");
+            continue;
+        }
         const auto type = index->getType();
         if (type->isInteger()) {
             if (index->isLiteral()) {
